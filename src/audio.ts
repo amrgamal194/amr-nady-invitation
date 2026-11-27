@@ -2,7 +2,9 @@
  * Background music for the invitation.
  *
  * - Plays `public/music/invitation.m4a` (a royalty-free track; see MUSIC.md for its license).
- * - Never autoplays: playback only starts inside a visitor's tap (required on iOS/Android too).
+ * - Starts automatically: it tries on page load, and because browsers block sound before any
+ *   interaction, it otherwise starts on the visitor's first tap (normally the envelope).
+ *   A visitor who mutes stays muted for the rest of the session.
  * - Volume is controlled through a Web Audio gain node, because iOS ignores `audio.volume`.
  * - Fades in gently on start and out on mute.
  * - Publishes a smoothed loudness value as the CSS variable `--music-level` (0–1) so a few
@@ -28,12 +30,17 @@ let stopTimer = 0;
 
 /* ---------- Session preference ---------- */
 
-export function getSoundPreference(): boolean {
+/** True unless the visitor muted the music earlier in this session. */
+export function wantsMusic(): boolean {
   try {
-    return sessionStorage.getItem(PREF_KEY) === 'on';
+    return sessionStorage.getItem(PREF_KEY) !== 'off';
   } catch {
-    return false;
+    return true;
   }
+}
+
+export function isPlaying(): boolean {
+  return running;
 }
 
 export function setSoundPreference(on: boolean): void {
@@ -143,9 +150,9 @@ function stopMeter(): void {
 
 /* ---------- Public controls ---------- */
 
-/** Must be called from inside a user gesture (tap/click handler). */
+/** Call from inside a user gesture (tap/click/key handler). Safe to call more than once. */
 export function startMusic(): void {
-  if (!ensureGraph() || !ctx) return;
+  if (running || !ensureGraph() || !ctx) return;
   window.clearTimeout(stopTimer);
   void ctx.resume();
   ensureTrack();
@@ -154,13 +161,47 @@ export function startMusic(): void {
   if (trackFailed || !el) {
     startPad();
   } else {
-    el.play().catch(() => {
+    el.play().catch((err: unknown) => {
+      // Blocked by the browser's autoplay policy: not a broken file, so no fallback tone.
+      if (err instanceof DOMException && err.name === 'NotAllowedError') {
+        running = false;
+        fadeTo(0, 0.01);
+        stopMeter();
+        return;
+      }
       trackFailed = true;
       startPad();
     });
   }
   fadeTo(TARGET_GAIN, FADE_IN_S);
   startMeter();
+}
+
+/**
+ * Tries to start the music without any interaction. Most browsers refuse until the visitor
+ * taps; a few allow it (e.g. sites the visitor uses often). Resolves to whether it is playing.
+ */
+export async function tryAutoplay(): Promise<boolean> {
+  if (running) return true;
+  if (!ensureGraph() || !ctx) return false;
+  ensureTrack();
+  if (!el || trackFailed) return false;
+  void ctx.resume();
+  try {
+    await el.play();
+  } catch {
+    return false;
+  }
+  await new Promise((r) => setTimeout(r, 150));
+  if (ctx.state !== 'running') {
+    // The element "plays" but the audio graph is still suspended, so nothing is audible.
+    el.pause();
+    return false;
+  }
+  running = true;
+  fadeTo(TARGET_GAIN, FADE_IN_S);
+  startMeter();
+  return true;
 }
 
 export function stopMusic(): void {
