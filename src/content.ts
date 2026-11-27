@@ -33,8 +33,8 @@ export const invitation = {
     date: 'السبت، 28 / 11 / 2026',
     time: '2:30 مساءً',
     location: 'الإسماعيلية - القنطرة',
-    // General area search. Replace with the venue's exact Google Maps link when you have it.
-    mapUrl: 'https://www.google.com/maps/search/?api=1&query=%D8%A7%D9%84%D9%82%D9%86%D8%B7%D8%B1%D8%A9%20%D8%A7%D9%84%D8%A5%D8%B3%D9%85%D8%A7%D8%B9%D9%8A%D9%84%D9%8A%D8%A9',
+    // Exact venue pin (Al Qantara, Ismailia).
+    mapUrl: 'https://maps.google.com/?q=30.853506,32.311352',
     mapLabel: 'عرض الموقع',
   },
 
