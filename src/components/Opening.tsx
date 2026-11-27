@@ -3,7 +3,6 @@ import { motion, useMotionValue, useReducedMotion, useSpring } from 'framer-moti
 import { invitation } from '../content';
 import { playChime } from '../audio';
 import { DUR, EASE_IN_OUT, EASE_OUT } from '../motion';
-import SoundToggle from './SoundToggle';
 import { Heart } from './Illustrations';
 import { Sparkles, TapHint, type SparkleSpot } from './Decor';
 
@@ -19,8 +18,6 @@ type Stage = 'closed' | 'opening' | 'zooming';
 
 interface Props {
   onOpen: () => void;
-  soundOn: boolean;
-  onToggleSound: () => void;
   /** Called on the envelope tap; returns whether music is playing. */
   onEnvelopeTap: () => boolean;
 }
@@ -80,7 +77,7 @@ function Burst({ active }: { active: boolean }) {
   );
 }
 
-export default function Opening({ onOpen, soundOn, onToggleSound, onEnvelopeTap }: Props) {
+export default function Opening({ onOpen, onEnvelopeTap }: Props) {
   const reduce = useReducedMotion();
   const [stage, setStage] = useState<Stage>('closed');
   const timers = useRef<number[]>([]);
@@ -134,7 +131,6 @@ export default function Opening({ onOpen, soundOn, onToggleSound, onEnvelopeTap 
       {/* Layered light: warm spotlight behind the envelope */}
       <div className="opening-glow" aria-hidden="true" />
       <Sparkles spots={SPARKLE_SPOTS} className="opening-sparkles" />
-      <SoundToggle on={soundOn} onToggle={onToggleSound} />
 
       <div className="envelope-stage">
         <motion.p

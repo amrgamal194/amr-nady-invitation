@@ -8,46 +8,46 @@ import EventDetails from './components/EventDetails';
 import Closing from './components/Closing';
 import Divider from './components/Divider';
 import Petals from './components/Petals';
-import SoundToggle from './components/SoundToggle';
-import { isPlaying, setSoundPreference, startMusic, stopMusic, tryAutoplay, wantsMusic } from './audio';
+import { isPlaying, startMusic, stopMusic, tryAutoplay } from './audio';
 
 export default function App() {
   const [opened, setOpened] = useState(false);
-  // Reflects whether music is actually playing. Music starts automatically (see below).
-  const [soundOn, setSoundOn] = useState(false);
 
   /**
-   * Automatic music: try right away; browsers usually block sound until the visitor
-   * interacts, so also start on the first tap/click/key anywhere (normally the envelope).
-   * A visitor who muted earlier in this session is left muted.
+   * Music always plays (there is no mute button). It tries to start right away; browsers
+   * block sound until the visitor interacts, so every tap/click/key also starts it if it
+   * isn't playing yet (normally the envelope tap does it).
+   * It pauses while the page is hidden (another app/tab) and resumes on return.
    */
   useEffect(() => {
-    if (!wantsMusic()) return;
-    let done = false;
+    let leftPage = false;
 
-    const onFirstGesture = (e: Event) => {
-      // Taps on the music button are handled by the button itself.
-      if (e.target instanceof Element && e.target.closest('.sound-toggle')) return;
-      cleanup();
-      if (done || !wantsMusic() || isPlaying()) return;
-      done = true;
-      startMusic();
-      setSoundOn(true);
+    const onGesture = () => {
+      if (!isPlaying() && !document.hidden) startMusic();
+    };
+
+    const onVisibility = () => {
+      if (document.hidden) {
+        leftPage = isPlaying();
+        if (leftPage) stopMusic();
+      } else if (leftPage) {
+        leftPage = false;
+        startMusic();
+      } else if (!isPlaying()) {
+        // Opened in a background tab: try autoplay once the visitor actually sees the page.
+        void tryAutoplay();
+      }
     };
 
     const events = ['click', 'touchend', 'keydown'] as const;
-    const cleanup = () => events.forEach((ev) => window.removeEventListener(ev, onFirstGesture, true));
-    events.forEach((ev) => window.addEventListener(ev, onFirstGesture, true));
+    events.forEach((ev) => window.addEventListener(ev, onGesture, true));
+    document.addEventListener('visibilitychange', onVisibility);
+    if (!document.hidden) void tryAutoplay();
 
-    void tryAutoplay().then((ok) => {
-      if (ok && !done) {
-        done = true;
-        cleanup();
-        setSoundOn(true);
-      }
-    });
-
-    return cleanup;
+    return () => {
+      events.forEach((ev) => window.removeEventListener(ev, onGesture, true));
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
   }, []);
 
   // Keep the page locked while the opening sequence is shown.
@@ -58,22 +58,9 @@ export default function App() {
     };
   }, [opened]);
 
-  const toggleSound = useCallback(() => {
-    const next = !soundOn;
-    if (next) startMusic();
-    else stopMusic();
-    setSoundPreference(next);
-    setSoundOn(next);
-  }, [soundOn]);
-
-  /**
-   * The envelope tap: make sure the music is playing (unless the visitor muted it) so the
-   * opening chime and music arrive together. Returns whether music is playing.
-   */
+  /** The envelope tap starts the music (if it isn't already) so the chime and music arrive together. */
   const handleEnvelopeTap = useCallback((): boolean => {
-    if (!wantsMusic()) return false;
     startMusic();
-    setSoundOn(true);
     return true;
   }, []);
 
@@ -99,18 +86,8 @@ export default function App() {
         <Closing />
       </motion.main>
 
-      {opened && <SoundToggle on={soundOn} onToggle={toggleSound} />}
-
       <AnimatePresence>
-        {!opened && (
-          <Opening
-            key="opening"
-            onOpen={() => setOpened(true)}
-            soundOn={soundOn}
-            onToggleSound={toggleSound}
-            onEnvelopeTap={handleEnvelopeTap}
-          />
-        )}
+        {!opened && <Opening key="opening" onOpen={() => setOpened(true)} onEnvelopeTap={handleEnvelopeTap} />}
       </AnimatePresence>
     </MotionConfig>
   );

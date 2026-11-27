@@ -2,11 +2,11 @@
  * Background music for the invitation.
  *
  * - Plays `public/music/invitation.m4a` (a royalty-free track; see MUSIC.md for its license).
- * - Starts automatically: it tries on page load, and because browsers block sound before any
- *   interaction, it otherwise starts on the visitor's first tap (normally the envelope).
- *   A visitor who mutes stays muted for the rest of the session.
+ * - Always plays (there is no mute button): it tries on page load, and because browsers block
+ *   sound before any interaction, it otherwise starts on the visitor's first tap (normally the
+ *   envelope). It pauses while the page is hidden and resumes on return (see App.tsx).
  * - Volume is controlled through a Web Audio gain node, because iOS ignores `audio.volume`.
- * - Fades in gently on start and out on mute.
+ * - Fades in gently on start and out when paused.
  * - Publishes a smoothed loudness value as the CSS variable `--music-level` (0–1) so a few
  *   visuals can breathe with the music.
  * - Only the real track ever plays. If its download drops (slow or flaky connection), it is
@@ -17,7 +17,6 @@ const TRACK_URL = `${import.meta.env.BASE_URL}music/invitation.m4a`;
 const TARGET_GAIN = 0.35; // comfortable, unobtrusive
 const FADE_IN_S = 4;
 const FADE_OUT_S = 1.2;
-const PREF_KEY = 'amr-nady-sound';
 
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
@@ -28,27 +27,8 @@ let running = false;
 let meterRaf = 0;
 let stopTimer = 0;
 
-/* ---------- Session preference ---------- */
-
-/** True unless the visitor muted the music earlier in this session. */
-export function wantsMusic(): boolean {
-  try {
-    return sessionStorage.getItem(PREF_KEY) !== 'off';
-  } catch {
-    return true;
-  }
-}
-
 export function isPlaying(): boolean {
   return running;
-}
-
-export function setSoundPreference(on: boolean): void {
-  try {
-    sessionStorage.setItem(PREF_KEY, on ? 'on' : 'off');
-  } catch {
-    /* storage unavailable: preference simply isn't remembered */
-  }
 }
 
 /* ---------- Audio graph ---------- */
