@@ -9,7 +9,8 @@
  * - Fades in gently on start and out on mute.
  * - Publishes a smoothed loudness value as the CSS variable `--music-level` (0–1) so a few
  *   visuals can breathe with the music.
- * - If the track is missing or fails to load, a soft synthesized pad is used instead.
+ * - Only the real track ever plays. If its download drops (slow or flaky connection), it is
+ *   retried automatically; there is no synthesized fallback music.
  */
 
 const TRACK_URL = `${import.meta.env.BASE_URL}music/invitation.m4a`;
@@ -22,8 +23,7 @@ let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
 let analyser: AnalyserNode | null = null;
 let el: HTMLAudioElement | null = null;
-let trackFailed = false;
-let padStarted = false;
+let retries = 0;
 let running = false;
 let meterRaf = 0;
 let stopTimer = 0;
@@ -70,6 +70,8 @@ function ensureGraph(): boolean {
   }
 }
 
+const MAX_RETRIES = 5;
+
 function ensureTrack(): void {
   if (el || !ctx || !master) return;
   el = new Audio();
@@ -77,9 +79,17 @@ function ensureTrack(): void {
   el.loop = true;
   el.preload = 'auto';
   el.setAttribute('playsinline', '');
+  // On a slow or flaky connection the download can drop. Retry with a growing pause
+  // (there is deliberately no synthesized fallback: only the real track ever plays).
   el.addEventListener('error', () => {
-    trackFailed = true;
-    if (running) startPad();
+    if (!el || retries >= MAX_RETRIES) return;
+    retries += 1;
+    window.setTimeout(() => {
+      if (!el) return;
+      el.src = `${TRACK_URL}?retry=${retries}`;
+      el.load();
+      if (running) el.play().catch(() => {});
+    }, 1500 * retries);
   });
   ctx.createMediaElementSource(el).connect(master);
 }
@@ -90,27 +100,6 @@ function fadeTo(value: number, seconds: number): void {
   master.gain.cancelScheduledValues(now);
   master.gain.setValueAtTime(master.gain.value, now);
   master.gain.linearRampToValueAtTime(value, now + seconds);
-}
-
-/** Fallback only: a warm, slow pad, used when the track file is unavailable. */
-function startPad(): void {
-  if (padStarted || !ctx || !master) return;
-  padStarted = true;
-  [110, 164.81, 220, 277.18].forEach((f, i) => {
-    const osc = ctx!.createOscillator();
-    const gain = ctx!.createGain();
-    const lfo = ctx!.createOscillator();
-    const lfoGain = ctx!.createGain();
-    osc.type = 'sine';
-    osc.frequency.value = f;
-    gain.gain.value = 0.12 / (i + 1);
-    lfo.frequency.value = 0.05 + i * 0.02;
-    lfoGain.gain.value = 0.04 / (i + 1);
-    lfo.connect(lfoGain).connect(gain.gain);
-    osc.connect(gain).connect(master!);
-    osc.start();
-    lfo.start();
-  });
 }
 
 /* ---------- Loudness meter for visual sync ---------- */
@@ -158,21 +147,15 @@ export function startMusic(): void {
   ensureTrack();
   running = true;
 
-  if (trackFailed || !el) {
-    startPad();
-  } else {
-    el.play().catch((err: unknown) => {
-      // Blocked by the browser's autoplay policy: not a broken file, so no fallback tone.
-      if (err instanceof DOMException && err.name === 'NotAllowedError') {
-        running = false;
-        fadeTo(0, 0.01);
-        stopMeter();
-        return;
-      }
-      trackFailed = true;
-      startPad();
-    });
-  }
+  el?.play().catch((err: unknown) => {
+    // Blocked by the browser's autoplay policy: stay silent until the next tap.
+    if (err instanceof DOMException && err.name === 'NotAllowedError') {
+      running = false;
+      fadeTo(0, 0.01);
+      stopMeter();
+    }
+    // Any other failure (e.g. a dropped download) is retried by the track's error handler.
+  });
   fadeTo(TARGET_GAIN, FADE_IN_S);
   startMeter();
 }
@@ -185,7 +168,7 @@ export async function tryAutoplay(): Promise<boolean> {
   if (running) return true;
   if (!ensureGraph() || !ctx) return false;
   ensureTrack();
-  if (!el || trackFailed) return false;
+  if (!el) return false;
   void ctx.resume();
   try {
     await el.play();

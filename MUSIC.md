@@ -30,5 +30,5 @@ Pixabay Content License: https://pixabay.com/service/license-summary/
 ## Previous audio
 
 Before this track there was no audio file: the "music" was a sine-wave pad synthesized in code
-(`src/audio.ts`), so there was nothing to license. That pad remains only as a fallback, used if
-the track file is missing or fails to load.
+(`src/audio.ts`), so there was nothing to license. That pad has been removed entirely; if the
+track's download drops, the player retries it instead of playing anything else.
