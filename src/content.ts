@@ -24,7 +24,6 @@ export const invitation = {
     // The pause mark (ۚ) after بِاللَّهِ was removed on request; the words themselves are unchanged.
     text: 'وَمَا تَوْفِيقِي إِلَّا بِاللَّهِ عَلَيْهِ تَوَكَّلْتُ وَإِلَيْهِ أُنِيبُ',
     reference: 'سورة هود – الآية 88',
-    headline: ['بداية بخطوة ...', 'وأمل بأن يكتب الله لنا أجمل الأقدار'],
     message: ['على نية الخير بدأنا ... وبالله نرجو تمام الطريق'],
   },
 

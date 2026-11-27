@@ -18,8 +18,8 @@ const MOTES = Array.from({ length: 16 }, (_, i) => ({
 /**
  * Introductory message, built around the Quranic verse (Hud 88).
  * Sequence: gold motes, the arch frame draws itself, the verse fades in with a soft glow
- * and its reference, the headline is revealed right to left, the couple's names appear,
- * then the closing message fades in.
+ * and its reference, the couple's names appear, then the closing message fades in.
+ * (The "بداية بخطوة ..." tagline lives in the hero only.)
  */
 export default function Verse() {
   const reduce = useReducedMotion();
@@ -42,17 +42,9 @@ export default function Verse() {
   const T2 = {
     glow: T.words + 0.4 * k,
     ref: wordsEnd - 0.3 * k,
-    headline: wordsEnd + 0.4 * k,
-    names: wordsEnd + 1.9 * k,
-    message: wordsEnd + 2.8 * k,
+    names: wordsEnd + 0.6 * k,
+    message: wordsEnd + 1.5 * k,
   };
-
-  // Right-to-left wipe for the headline, matching Arabic reading direction.
-  const wipe = (delay: number) => ({
-    initial: reduce ? { opacity: 0 } : { opacity: 0, clipPath: 'inset(-25% 0% -25% 100%)' },
-    animate: inView ? (reduce ? { opacity: 1 } : { opacity: 1, clipPath: 'inset(-25% 0% -25% 0%)' }) : undefined,
-    transition: { duration: reduce ? 0.3 : 1.4, delay, ease: EASE_IN_OUT },
-  });
 
   const fadeUp = (delay: number, y = 12) => ({
     initial: { opacity: 0, y: reduce ? 0 : y },
@@ -88,6 +80,9 @@ export default function Verse() {
       )}
 
       <div className="verse-inner">
+        <h2 id="verse-heading" className="sr-only">
+          {verse.reference}
+        </h2>
         <div ref={frameRef} className="verse-frame">
           {/* 3. Ornamental arch draws itself */}
           {w > 0 && (
@@ -176,14 +171,6 @@ export default function Verse() {
             </motion.cite>
           </blockquote>
 
-          {/* Headline: hope and trust in Allah */}
-          <h2 id="verse-heading" className="intro-headline">
-            {verse.headline.map((line, i) => (
-              <motion.span key={line} className="intro-headline-line" {...wipe(T2.headline + i * 0.55 * k)}>
-                {line}
-              </motion.span>
-            ))}
-          </h2>
 
           {/* Names: the main visual focus */}
           <motion.p
