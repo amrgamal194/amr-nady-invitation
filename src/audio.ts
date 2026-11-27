@@ -1,7 +1,7 @@
 /**
  * Background music for the invitation.
  *
- * - Plays `public/music/invitation.mp3` (a royalty-free track; see MUSIC.md for its license).
+ * - Plays `public/music/invitation.m4a` (a royalty-free track; see MUSIC.md for its license).
  * - Never autoplays: playback only starts inside a visitor's tap (required on iOS/Android too).
  * - Volume is controlled through a Web Audio gain node, because iOS ignores `audio.volume`.
  * - Fades in gently on start and out on mute.
@@ -10,7 +10,7 @@
  * - If the track is missing or fails to load, a soft synthesized pad is used instead.
  */
 
-const TRACK_URL = `${import.meta.env.BASE_URL}music/invitation.mp3`;
+const TRACK_URL = `${import.meta.env.BASE_URL}music/invitation.m4a`;
 const TARGET_GAIN = 0.35; // comfortable, unobtrusive
 const FADE_IN_S = 4;
 const FADE_OUT_S = 1.2;

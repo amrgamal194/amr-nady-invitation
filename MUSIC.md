@@ -1,6 +1,9 @@
 # Background music
 
-The invitation plays `public/music/invitation.mp3` (looped, 4-second fade-in, muted by default).
+The invitation plays `public/music/invitation.m4a` (looped, 4-second fade-in, muted by default).
+
+The file is the original Pixabay MP3 (256 kbps, 5.1 MB) re-encoded to 96 kbps AAC (1.95 MB,
+same 2:39 length) so it loads quickly on phones. Modifying tracks is allowed by the license.
 
 ## Track
 
