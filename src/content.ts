@@ -9,7 +9,9 @@ export const invitation = {
   },
 
   opening: 'بسم الله نبدأ حكاية جديدة',
-  title: 'قراءة فاتحة',
+  bismillah: 'بسم الله الرحمن الرحيم',
+  title: 'قراءة الفاتحة',
+  heroTagline: ['بداية بخطوة ...', 'وأمل بأن يكتب الله لنا أجمل الأقدار'],
   revealTitle: 'دعوة لحضور قراءة الفاتحة',
   envelopeLead: 'لديك دعوة مميزة',
   envelopeCta: 'اضغط لفتح الدعوة',

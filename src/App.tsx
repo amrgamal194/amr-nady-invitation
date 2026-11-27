@@ -84,7 +84,8 @@ export default function App() {
         className="site"
         initial={{ opacity: 0 }}
         animate={{ opacity: opened ? 1 : 0 }}
-        transition={{ duration: 1.2, delay: opened ? 0.3 : 0 }}
+        // Quick: the opening's bloom of light already covers the cut, so the site appears beneath it.
+        transition={{ duration: 0.5 }}
         aria-hidden={!opened}
       >
         <Petals />

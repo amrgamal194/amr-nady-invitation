@@ -113,6 +113,28 @@ export function Star8({ className = '', draw }: { className?: string; draw?: Rec
   );
 }
 
+/**
+ * Cameo of the couple: Amr and Nady side by side inside a fine gold double ring,
+ * with a small heart above them. Used in the hero.
+ */
+export function CoupleEmblem({ className = '' }: { className?: string }) {
+  return (
+    <div className={`couple-emblem ${className}`} aria-hidden="true">
+      <svg className="couple-emblem-ring" viewBox="0 0 120 120">
+        <circle cx="60" cy="60" r="57" fill="rgba(255,249,240,0.85)" stroke="#D6B779" strokeWidth="1" />
+        <circle cx="60" cy="60" r="52" fill="none" stroke="#D6B779" strokeWidth="0.6" strokeDasharray="1 3" />
+      </svg>
+      <div className="couple-emblem-figures">
+        <GroomFigure />
+        <BrideFigure />
+      </div>
+      <span className="couple-emblem-heart">
+        <Heart />
+      </span>
+    </div>
+  );
+}
+
 /** Amr & Nady monogram: A and N in a fine double circle. */
 export function Monogram({ className = '' }: { className?: string }) {
   return (
